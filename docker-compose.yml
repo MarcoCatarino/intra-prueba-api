@@ -1,0 +1,49 @@
+version: '3.9'
+
+services:
+  # ── Base de datos MySQL ──────────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: upqroo_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: upqroo_intranet
+      MYSQL_USER: upqroo_user
+      MYSQL_PASSWORD: supersecretpassword
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./src/config/db/migrations:/docker-entrypoint-initdb.d   # corre al crear el contenedor
+    networks:
+      - upqroo_net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Backend Node.js (solo en producción) ────────────
+  # Para desarrollo usa: pnpm dev (fuera del contenedor)
+  # backend:
+  #   build: .
+  #   container_name: upqroo_backend
+  #   restart: unless-stopped
+  #   env_file: .env
+  #   ports:
+  #     - "3000:3000"
+  #   volumes:
+  #     - /var/upqroo/storage:/var/upqroo/storage
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #   networks:
+  #     - upqroo_net
+
+volumes:
+  db_data:
+
+networks:
+  upqroo_net:
+    driver: bridge
